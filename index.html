@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mutual Fund Comparison Tool</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f8;color:#1e293b;font-size:13px}
+/* Header */
+.header{background:linear-gradient(135deg,#1e3a5f 0%,#2563eb 100%);color:#fff;padding:24px 32px;display:flex;justify-content:space-between;align-items:center}
+.header h1{font-size:22px;font-weight:700;letter-spacing:-0.3px}
+.header p{font-size:11px;opacity:0.75;margin-top:4px}
+.header .badge{background:rgba(255,255,255,0.2);padding:6px 14px;border-radius:20px;font-size:11px;font-weight:600}
+/* Tabs */
+.tabs{background:#fff;border-bottom:2px solid #e2e8f0;padding:0 24px;display:flex;gap:0;overflow-x:auto}
+.tab{padding:12px 18px;cursor:pointer;font-size:12px;font-weight:600;color:#64748b;border-bottom:3px solid transparent;white-space:nowrap;transition:all 0.2s}
+.tab:hover{color:#2563eb}
+.tab.active{color:#2563eb;border-bottom-color:#2563eb}
+/* Controls */
+.controls{background:#fff;padding:14px 24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #e2e8f0;box-shadow:0 1px 3px rgba(0,0,0,0.05)}
+.controls label{font-size:11px;font-weight:600;color:#64748b;margin-right:4px}
+.controls select,.controls input{border:1px solid #e2e8f0;border-radius:6px;padding:6px 10px;font-size:12px;background:#f8fafc;color:#1e293b}
+.btn{padding:7px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all 0.2s}
+.btn-primary{background:#2563eb;color:#fff}.btn-primary:hover{background:#1d4ed8}
+.btn-outline{background:#fff;color:#2563eb;border:1.5px solid #2563eb}.btn-outline:hover{background:#eff6ff}
+.btn-danger{background:#fee2e2;color:#dc2626}.btn-danger:hover{background:#fecaca}
+.compare-count{font-size:11px;color:#64748b;background:#f1f5f9;padding:5px 12px;border-radius:6px}
+/* Main layout */
+.main{padding:20px 24px;max-width:100%;overflow-x:auto}
+/* Best Picks Banner */
+.best-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+.pick-card{background:#fff;border-radius:10px;padding:14px 16px;border-left:4px solid #2563eb;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.pick-card .label{font-size:10px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.pick-card .fund{font-size:12px;font-weight:700;color:#1e293b;margin:4px 0 2px}
+.pick-card .value{font-size:13px;font-weight:800;color:#2563eb}
+/* Table */
+.table-wrap{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.07);overflow:hidden}
+table{width:100%;border-collapse:collapse;min-width:1100px}
+thead th{background:#1e3a5f;color:#fff;padding:11px 12px;text-align:left;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;cursor:pointer;user-select:none}
+thead th:hover{background:#2563eb}
+thead th.sorted{background:#2563eb}
+thead th .arrow{margin-left:4px;opacity:0.7}
+tbody tr{border-bottom:1px solid #f1f5f9;transition:background 0.15s}
+tbody tr:hover{background:#f8faff}
+tbody tr.selected{background:#eff6ff;border-left:3px solid #2563eb}
+tbody td{padding:10px 12px;vertical-align:middle}
+.fund-name{font-weight:600;color:#1e293b;max-width:240px}
+.fund-amc{font-size:10px;color:#94a3b8;margin-top:2px}
+.ret{font-weight:700;font-size:12px}
+.na{color:#94a3b8;font-style:italic}
+.chk{width:16px;height:16px;cursor:pointer;accent-color:#2563eb}
+/* Compare Panel */
+.compare-panel{position:fixed;bottom:0;left:0;right:0;background:#1e3a5f;color:#fff;padding:16px 24px;display:none;z-index:100;box-shadow:0 -4px 20px rgba(0,0,0,0.2)}
+.compare-panel.show{display:block}
+.compare-panel h3{font-size:13px;margin-bottom:10px;opacity:0.8}
+.compare-chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,0.15);padding:5px 12px;border-radius:20px;font-size:11px;display:flex;align-items:center;gap:8px}
+.chip .remove{cursor:pointer;opacity:0.7;font-size:14px;line-height:1}.chip .remove:hover{opacity:1}
+/* Compare Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;display:none;overflow-y:auto;padding:30px 20px}
+.modal-overlay.show{display:block}
+.modal{background:#fff;border-radius:16px;max-width:1100px;margin:0 auto;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.3)}
+.modal-header{background:linear-gradient(135deg,#1e3a5f,#2563eb);color:#fff;padding:20px 28px;display:flex;justify-content:space-between;align-items:center}
+.modal-header h2{font-size:18px;font-weight:700}
+.modal-close{background:rgba(255,255,255,0.2);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
+.modal-body{padding:24px 28px;overflow-x:auto}
+.cmp-table{width:100%;border-collapse:collapse;min-width:700px}
+.cmp-table td,.cmp-table th{padding:12px 16px;border:1px solid #e2e8f0;text-align:center;font-size:12px}
+.cmp-table .metric{text-align:left;font-weight:600;background:#f8fafc;color:#475569;width:180px}
+.cmp-table th{background:#1e3a5f;color:#fff;font-weight:600}
+.cmp-table .best{background:#dcfce7;font-weight:700;color:#16a34a}
+.cmp-table .worst{background:#fee2e2;color:#dc2626}
+/* SIP Calculator */
+.sip-section{margin-top:20px;background:#fff;border-radius:12px;padding:20px 24px;box-shadow:0 2px 8px rgba(0,0,0,0.07)}
+.sip-section h2{font-size:15px;font-weight:700;color:#1e3a5f;margin-bottom:16px}
+.sip-controls{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.sip-controls .field{display:flex;flex-direction:column;gap:4px}
+.sip-controls label{font-size:11px;font-weight:600;color:#64748b}
+.sip-controls input{border:1px solid #e2e8f0;border-radius:6px;padding:7px 12px;font-size:13px;width:160px}
+.sip-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.sip-card{background:#f8fafc;border-radius:8px;padding:14px;border-left:3px solid #2563eb}
+.sip-card .fund{font-size:11px;font-weight:600;color:#64748b;margin-bottom:6px}
+.sip-card .amount{font-size:16px;font-weight:800;color:#1e3a5f}
+.sip-card .gain{font-size:11px;color:#16a34a;margin-top:2px}
+/* Footer */
+.footer{text-align:center;padding:20px;color:#94a3b8;font-size:10.5px;margin-top:8px}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🇮🇳 Mutual Fund Comparison Tool</h1>
+    <p>Live NAV data from mfapi.in · Metadata from AMFI &amp; AMC factsheets · Last updated: 15 Apr 2026</p>
+  </div>
+  <div class="badge">28 Funds · 9 Categories</div>
+</div>
+
+<!-- Category Tabs -->
+<div class="tabs" id="tabs"></div>
+
+<!-- Controls -->
+<div class="controls">
+  <div><label>Sort by:</label>
+    <select id="sortCol" onchange="renderTable()">
+      <option value="ret_1y">1Y Return</option>
+      <option value="ret_3y">3Y Return</option>
+      <option value="ret_5y">5Y Return</option>
+      <option value="ter">Expense Ratio (Low→High)</option>
+      <option value="aum">AUM</option>
+      <option value="name">Fund Name</option>
+    </select>
+  </div>
+  <div><label>AMC:</label>
+    <select id="filterAmc" onchange="renderTable()"><option value="">All AMCs</option></select>
+  </div>
+  <div><label>Risk:</label>
+    <select id="filterRisk" onchange="renderTable()">
+      <option value="">All Risk Levels</option>
+      <option>Low</option><option>Moderate</option><option>Moderately High</option>
+      <option>High</option><option>Very High</option>
+    </select>
+  </div>
+  <div><label>Max TER (%):</label>
+    <input type="number" id="maxTer" step="0.1" min="0" max="3" placeholder="e.g. 1.0" oninput="renderTable()" style="width:110px">
+  </div>
+  <button class="btn btn-outline" onclick="showCompare()" id="cmpBtn" disabled>Compare Selected</button>
+  <button class="btn btn-danger" onclick="clearSelection()" id="clearBtn" style="display:none">Clear</button>
+  <span class="compare-count" id="selCount">Select up to 4 funds to compare</span>
+</div>
+
+<div class="main">
+  <!-- Best Picks -->
+  <div class="best-picks" id="bestPicks"></div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table id="mainTable">
+      <thead>
+        <tr>
+          <th style="width:36px"></th>
+          <th onclick="sortBy('name')">Fund <span class="arrow">↕</span></th>
+          <th onclick="sortBy('category')">Category <span class="arrow">↕</span></th>
+          <th onclick="sortBy('nav')">NAV (₹) <span class="arrow">↕</span></th>
+          <th onclick="sortBy('ret_1y')">1Y Return <span class="arrow">↕</span></th>
+          <th onclick="sortBy('ret_3y')">3Y Return <span class="arrow">↕</span></th>
+          <th onclick="sortBy('ret_5y')">5Y Return <span class="arrow">↕</span></th>
+          <th onclick="sortBy('ter')">TER % <span class="arrow">↕</span></th>
+          <th onclick="sortBy('aum')">AUM (₹ Cr) <span class="arrow">↕</span></th>
+          <th onclick="sortBy('stocks')"># Stocks <span class="arrow">↕</span></th>
+          <th>Risk</th>
+          <th onclick="sortBy('min_sip')">Min SIP <span class="arrow">↕</span></th>
+          <th>Exit Load</th>
+          <th>Manager</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- SIP Calculator -->
+  <div class="sip-section">
+    <h2>📊 SIP Return Calculator</h2>
+    <div class="sip-controls">
+      <div class="field"><label>Monthly SIP (₹)</label><input type="number" id="sipAmt" value="10000" oninput="calcSip()"></div>
+      <div class="field"><label>Duration (years)</label><input type="number" id="sipYears" value="5" min="1" max="30" oninput="calcSip()"></div>
+      <div style="font-size:11px;color:#94a3b8;padding-bottom:8px">Based on selected funds' historical returns. For illustration only.</div>
+    </div>
+    <div class="sip-results" id="sipResults"></div>
+  </div>
+</div>
+
+<!-- Compare Sticky Panel -->
+<div class="compare-panel" id="comparePanel">
+  <h3>Selected for comparison (<span id="panelCount">0</span>/4)</h3>
+  <div class="compare-chips" id="compareChips"></div>
+</div>
+
+<!-- Compare Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Side-by-Side Fund Comparison</h2>
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="footer">
+  Data sourced from mfapi.in (NAV history) · AMFI India (TER disclosures) · AMC factsheets (AUM, holdings, manager details)<br>
+  Returns are CAGR calculated from historical NAV · Past performance is not indicative of future results · For informational purposes only
+</div>
+
+<script>
+const ALL_FUNDS = [
+  {
+    "code": 120716,
+    "name": "UTI Nifty 50 Index Fund",
+    "category": "Nifty 50 Index",
+    "amc": "UTI",
+    "ter": 0.17,
+    "aum": 22000,
+    "stocks": 50,
+    "manager": "Sharwan Kumar Goyal",
+    "min_sip": 500,
+    "exit_load": "Nil",
+    "risk": "Low",
+    "nav": 166.67,
+    "ret_1y": 3.15,
+    "ret_3y": 11.22,
+    "ret_5y": 11.32,
+    "ret_10y": 12.82,
+    "ret_si": 11.91,
+    "inception": "02-01-2013"
+  },
+  {
+    "code": 119063,
+    "name": "HDFC Nifty 50 Index Fund",
+    "category": "Nifty 50 Index",
+    "amc": "HDFC",
+    "ter": 0.2,
+    "aum": 18500,
+    "stocks": 50,
+    "manager": "Krishan Kumar Daga",
+    "min_sip": 100,
+    "exit_load": "Nil",
+    "risk": "Low",
+    "nav": 231.77,
+    "ret_1y": 3.11,
+    "ret_3y": 11.18,
+    "ret_5y": 11.28,
+    "ret_10y": 12.76,
+    "ret_si": 12.01,
+    "inception": "01-01-2013"
+  },
+  {
+    "code": 119827,
+    "name": "SBI Nifty Index Fund",
+    "category": "Nifty 50 Index",
+    "amc": "SBI",
+    "ter": 0.12,
+    "aum": 7800,
+    "stocks": 50,
+    "manager": "Raviprakash Sharma",
+    "min_sip": 500,
+    "exit_load": "Nil",
+    "risk": "Low",
+    "nav": 221.51,
+    "ret_1y": 3.07,
+    "ret_3y": 11.18,
+    "ret_5y": 11.28,
+    "ret_10y": 12.67,
+    "ret_si": 11.64,
+    "inception": "02-01-2013"
+  },
+  {
+    "code": 149039,
+    "name": "Navi Nifty 50 Index Fund",
+    "category": "Nifty 50 Index",
+    "amc": "Navi",
+    "ter": 0.06,
+    "aum": 1300,
+    "stocks": 50,
+    "manager": "Aditya Mulki",
+    "min_sip": 10,
+    "exit_load": "Nil",
+    "risk": "Low",
+    "nav": 15.63,
+    "ret_1y": 3.23,
+    "ret_3y": 11.26,
+    "ret_5y": null,
+    "ret_10y": null,
+    "ret_si": 9.9,
+    "inception": "16-07-2021"
+  },
+  {
+    "code": 118482,
+    "name": "Bandhan Nifty 50 Index Fund",
+    "category": "Nifty 50 Index",
+    "amc": "Bandhan",
+    "ter": 0.1,
+    "aum": 1900,
+    "stocks": 50,
+    "manager": "Nemish Sheth",
+    "min_sip": 100,
+    "exit_load": "Nil",
+    "risk": "Low",
+    "nav": 53.02,
+    "ret_1y": 3.19,
+    "ret_3y": 11.24,
+    "ret_5y": 11.35,
+    "ret_10y": 12.88,
+    "ret_si": 12.02,
+    "inception": "02-01-2013"
+  },
+  {
+    "code": 143341,
+    "name": "UTI Nifty Next 50 Index Fund",
+    "category": "Nifty Next 50 Index",
+    "amc": "UTI",
+    "ter": 0.3,
+    "aum": 4500,
+    "stocks": 50,
+    "manager": "Sharwan Kumar Goyal",
+    "min_sip": 500,
+    "exit_load": "Nil",
+    "risk": "Moderate",
+    "nav": 24.87,
+    "ret_1y": 6.64,
+    "ret_3y": 20.92,
+    "ret_5y": 14.7,
+    "ret_10y": null,
+    "ret_si": 12.35,
+    "inception": "29-06-2018"
+  },
+  {
+    "code": 149288,
+    "name": "HDFC Nifty Next 50 Index Fund",
+    "category": "Nifty Next 50 Index",
+    "amc": "HDFC",
+    "ter": 0.25,
+    "aum": 3200,
+    "stocks": 50,
+    "manager": "Krishan Kumar Daga",
+    "min_sip": 100,
+    "exit_load": "Nil",
+    "risk": "Moderate",
+    "nav": 15.84,
+    "ret_1y": 6.54,
+    "ret_3y": 20.62,
+    "ret_5y": null,
+    "ret_10y": null,
+    "ret_si": 10.93,
+    "inception": "03-11-2021"
+  },
+  {
+    "code": 148945,
+    "name": "SBI Nifty Next 50 Index Fund",
+    "category": "Nifty Next 50 Index",
+    "amc": "SBI",
+    "ter": 0.22,
+    "aum": 2900,
+    "stocks": 50,
+    "manager": "Raviprakash Sharma",
+    "min_sip": 500,
+    "exit_load": "Nil",
+    "risk": "Moderate",
+    "nav": 18.58,
+    "ret_1y": 6.57,
+    "ret_3y": 20.87,
+    "ret_5y": null,
+    "ret_10y": null,
+    "ret_si": 13.38,
+    "inception": "26-05-2021"
+  },
+  {
+    "code": 118825,
+    "name": "Mirae Asset Large Cap Fund",
+    "category": "Large Cap",
+    "amc": "Mirae Asset",
+    "ter": 0.54,
+    "aum": 32500,
+    "stocks": 55,
+    "manager": "Gaurav Khandelwal",
+    "min_sip": 1000,
+    "exit_load": "1% if <1yr",
+    "risk": "Moderately High",
+    "nav": 121.9,
+    "ret_1y": 4.28,
+    "ret_3y": 12.15,
+    "ret_5y": 11.77,
+    "ret_10y": 14.11,
+    "ret_si": 15.03,
+    "inception": "02-01-2013"
+  },
+  {
+    "code": 118633,
+    "name": "Nippon India Large Cap Fund",
+    "category": "Large Cap",
+    "amc": "Nippon India",
+    "ter": 0.76,
+    "aum": 33000,
+    "stocks": 57,
+    "manager": "Sailesh Raj Bhan",
+    "min_sip": 100,
+    "exit_load": "1% if <1yr",
+    "risk": "Moderately High",
+    "nav": 98.19,
+    "ret_1y": 6.35,
+    "ret_3y": 17.62,
+    "ret_5y": 18.03,
+    "ret_10y": 15.63,
+    "ret_si": 15.35,
+    "inception": "03-01-2013"
+  },
+  {
+    "code": 122639,
+    "name": "Parag Parikh Flexi Cap Fund",
+    "category": "Flexi Cap",
+    "amc": "PPFAS",
+    "ter": 0.63,
+    "aum": 82000,
+    "stocks": 28,
+    "manager": "Rajeev Thakkar",
+    "min_sip": 1000,
+    "exit_load": "2% if <365d",
+    "risk": "Moderately High",
+    "nav": 90.15,
+    "ret_1y": 5.56,
+    "ret_3y": 18.45,
+    "ret_5y": 16.9,
+    "ret_10y": 18.08,
+    "ret_si": 18.61,
+    "inception": "28-05-2013"
+  },
+  {
+    "code": 118955,
+    "name": "HDFC Flexi Cap Fund",
+    "category": "Flexi Cap",
+    "amc": "HDFC",
+    "ter": 0.79,
+    "aum": 58000,
+    "stocks": 62,
+    "manager": "Roshi Jain",
+    "min_sip": 100,
+    "exit_load": "1% if <1yr",
+    "risk": "Moderately High",
+    "nav": 2145.07,
+    "ret_1y": 6.25,
+    "ret_3y": 20.36,
+    "ret_5y": 20.71,
+    "ret_10y": 17.35,
+    "ret_si": 16.05,
+    "inception": "01-01-2013"
+  },
+  {
+    "code": 120166,
+    "name": "Kotak Flexicap Fund",
+    "category": "Flexi Cap",
+    "amc": "Kotak",
+    "ter": 0.6,
+    "aum": 50000,
+    "stocks": 58,
+    "manager": "Harsha Upadhyaya",
+    "min_sip": 100,
+    "exit_load": "1% if <1yr",
+    "risk": "Moderately High",
+    "nav": 94.17,
+    "ret_1y": 8.9,
+    "ret_3y": 16.34,
+    "ret_5y": 14.2,
+    "ret_10y": 15.06,
+    "ret_si": 15.76,
+    "inception": "04-01-2013"
+  },
+  {
+    "code": 120505,
+    "name": "Axis Midcap Fund",
+    "category": "Mid Cap",
+    "amc": "Axis",
+    "ter": 0.52,
+    "aum": 27000,
+    "stocks": 48,
+    "manager": "Shreyash Devalkar",
+    "min_sip": 100,
+    "exit_load": "1% if <1yr",
+    "risk": "High",
+    "nav": 129.66,
+    "ret_1y": 10.73,
+    "ret_3y": 20.17,
+    "ret_5y": 16.58,
+    "ret_10y": 17.88,
+    "ret_si": 18.39,
+    "inception": "02-01-2013"
+  },
+  {
+    "code": 118989,
+    "name": "HDFC Mid-Cap Opportunities Fund",
+    "category": "Mid Cap",
+    "amc": "HDFC",
+    "ter": 0.82,
+    "aum": 75000,
+    "stocks": 65,
+    "manager": "Chirag Setalvad",
+    "min_sip": 100,
+    "exit_load": "1% if <1yr",
+    "risk": "High",
+    "nav": 213.69,
+    "ret_1y": 13.36,
+    "ret_3y": 24.49,
+    "ret_5y": 22.24,
+    "ret_10y": 18.86,
+    "ret_si": 20.08,
+    "inception": "01-01-2013"
+  },
+  {
+    "code": 119716,
+    "name": "SBI Magnum Midcap Fund",
+    "category": "Mid Cap",
+    "amc": "SBI",
+    "ter": 0.95,
+    "aum": 29000,
+    "stocks": 52,
+    "manager": "Bhavin Vithlani",
+    "min_sip": 500,
+    "exit_load": "1% if <1yr",
+    "risk": "High",
+    "nav": 252.59,
+    "ret_1y": 2.31,
+    "ret_3y": 15.98,
+    "ret_5y": 16.89,
+    "ret_10y": 14.98,
+    "ret_si": 18.01,
+    "inception": "02-01-2013"
+  },
+  {
+    "code": 125497,
+    "name": "SBI Small Cap Fund",
+    "category": "Small Cap",
+    "amc": "SBI",
+    "ter": 0.67,
+    "aum": 33000,
+    "stocks": 85,
+    "manager": "R. Srinivasan",
+    "min_sip": 500,
+    "exit_load": "1% if <1yr",
+    "risk": "Very High",
+    "nav": 184.35,
+    "ret_1y": 1.59,
+    "ret_3y": 14.14,
+    "ret_5y": 16.11,
+    "ret_10y": 18.51,
+    "ret_si": 23.77,
+    "inception": "18-11-2013"
+  },
+  {
+    "code": 125354,
+    "name": "Axis Small Cap Fund",
+    "category": "Small Cap",
+    "amc": "Axis",
+    "ter": 0.55,
+    "aum": 23000,
+    "stocks": 72,
+    "manager": "Anupam Tiwari",
+    "min_sip": 100,
+    "exit_load": "1% if <1yr",
+    "risk": "Very High",
+    "nav": 116.54,
+    "ret_1y": 5.05,
+    "ret_3y": 17.77,
+    "ret_5y": 19.22,
+    "ret_10y": 19.16,
+    "ret_si": 21.97,
+    "inception": "05-12-2013"
+  },
+  {
+    "code": 130503,
+    "name": "HDFC Small Cap Fund",
+    "category": "Small Cap",
+    "amc": "HDFC",
+    "ter": 0.65,
+    "aum": 30000,
+    "stocks": 80,
+    "manager": "Chirag Setalvad",
+    "min_sip": 100,
+    "exit_load": "1% if <1yr",
+    "risk": "Very High",
+    "nav": 146.34,
+    "ret_1y": 6.64,
+    "ret_3y": 17.37,
+    "ret_5y": 19.92,
+    "ret_10y": 18.43,
+    "ret_si": 17.77,
+    "inception": "30-06-2014"
+  },
+  {
+    "code": 120164,
+    "name": "Kotak Small Cap Fund",
+    "category": "Small Cap",
+    "amc": "Kotak",
+    "ter": 0.58,
+    "aum": 19000,
+    "stocks": 76,
+    "manager": "Pankaj Tibrewal",
+    "min_sip": 100,
+    "exit_load": "1% if <1yr",
+    "risk": "Very High",
+    "nav": 280.95,
+    "ret_1y": 2.0,
+    "ret_3y": 15.15,
+    "ret_5y": 16.19,
+    "ret_10y": 17.67,
+    "ret_si": 18.19,
+    "inception": "02-01-2013"
+  },
+  {
+    "code": 120503,
+    "name": "Axis ELSS Tax Saver Fund",
+    "category": "ELSS (Tax Saving)",
+    "amc": "Axis",
+    "ter": 0.56,
+    "aum": 37000,
+    "stocks": 42,
+    "manager": "Shreyash Devalkar",
+    "min_sip": 500,
+    "exit_load": "Nil (3yr lock)",
+    "risk": "High",
+    "nav": 103.23,
+    "ret_1y": 1.31,
+    "ret_3y": 13.83,
+    "ret_5y": 9.24,
+    "ret_10y": 12.81,
+    "ret_si": 15.62,
+    "inception": "02-01-2013"
+  },
+  {
+    "code": 135781,
+    "name": "Mirae Asset ELSS Tax Saver Fund",
+    "category": "ELSS (Tax Saving)",
+    "amc": "Mirae Asset",
+    "ter": 0.52,
+    "aum": 27000,
+    "stocks": 50,
+    "manager": "Gaurav Khandelwal",
+    "min_sip": 500,
+    "exit_load": "Nil (3yr lock)",
+    "risk": "High",
+    "nav": 53.83,
+    "ret_1y": 8.17,
+    "ret_3y": 16.36,
+    "ret_5y": 14.61,
+    "ret_10y": 18.39,
+    "ret_si": 17.73,
+    "inception": "29-12-2015"
+  },
+  {
+    "code": 119773,
+    "name": "Kotak ELSS Tax Saver Fund",
+    "category": "ELSS (Tax Saving)",
+    "amc": "Kotak",
+    "ter": 0.6,
+    "aum": 5500,
+    "stocks": 45,
+    "manager": "Harsha Upadhyaya",
+    "min_sip": 500,
+    "exit_load": "Nil (3yr lock)",
+    "risk": "High",
+    "nav": 130.31,
+    "ret_1y": 4.84,
+    "ret_3y": 14.83,
+    "ret_5y": 14.75,
+    "ret_10y": 15.61,
+    "ret_si": 14.97,
+    "inception": "02-01-2013"
+  },
+  {
+    "code": 145552,
+    "name": "Motilal Oswal Nasdaq 100 FoF",
+    "category": "International",
+    "amc": "Motilal Oswal",
+    "ter": 0.33,
+    "aum": 7000,
+    "stocks": 100,
+    "manager": "Pratik Oswal",
+    "min_sip": 500,
+    "exit_load": "1% if <15d",
+    "risk": "Very High",
+    "nav": 53.84,
+    "ret_1y": 51.52,
+    "ret_3y": 34.9,
+    "ret_5y": 19.56,
+    "ret_10y": null,
+    "ret_si": 24.87,
+    "inception": "03-12-2018"
+  },
+  {
+    "code": 148928,
+    "name": "Mirae Asset NYSE FANG+ ETF FoF",
+    "category": "International",
+    "amc": "Mirae Asset",
+    "ter": 0.58,
+    "aum": 1300,
+    "stocks": 10,
+    "manager": "Ekta Gala",
+    "min_sip": 500,
+    "exit_load": "Nil",
+    "risk": "Very High",
+    "nav": 34.46,
+    "ret_1y": 40.42,
+    "ret_3y": 49.32,
+    "ret_5y": null,
+    "ret_10y": null,
+    "ret_si": 28.42,
+    "inception": "11-05-2021"
+  },
+  {
+    "code": 120186,
+    "name": "ICICI Pru US Bluechip Equity Fund",
+    "category": "International",
+    "amc": "ICICI Prudential",
+    "ter": 1.32,
+    "aum": 3400,
+    "stocks": 35,
+    "manager": "Sankaran Naren",
+    "min_sip": 100,
+    "exit_load": "1% if <1yr",
+    "risk": "Very High",
+    "nav": 80.66,
+    "ret_1y": 30.52,
+    "ret_3y": 15.01,
+    "ret_5y": 11.33,
+    "ret_10y": 15.45,
+    "ret_si": 16.21,
+    "inception": "03-01-2013"
+  },
+  {
+    "code": 118968,
+    "name": "HDFC Balanced Advantage Fund",
+    "category": "Hybrid / Balanced",
+    "amc": "HDFC",
+    "ter": 0.77,
+    "aum": 98000,
+    "stocks": 72,
+    "manager": "Gopal Agarwal",
+    "min_sip": 100,
+    "exit_load": "1% if <1yr",
+    "risk": "Moderate",
+    "nav": 552.32,
+    "ret_1y": 4.43,
+    "ret_3y": 16.38,
+    "ret_5y": 17.71,
+    "ret_10y": 15.6,
+    "ret_si": 14.19,
+    "inception": "01-01-2013"
+  },
+  {
+    "code": 119609,
+    "name": "SBI Equity Hybrid Fund",
+    "category": "Hybrid / Balanced",
+    "amc": "SBI",
+    "ter": 0.8,
+    "aum": 69000,
+    "stocks": 60,
+    "manager": "R. Srinivasan",
+    "min_sip": 500,
+    "exit_load": "1% if <1yr",
+    "risk": "Moderate",
+    "nav": 333.87,
+    "ret_1y": 7.76,
+    "ret_3y": 14.79,
+    "ret_5y": 12.55,
+    "ret_10y": 12.96,
+    "ret_si": 14.24,
+    "inception": "02-01-2013"
+  }
+];
+const CATEGORIES = ["All", "ELSS (Tax Saving)", "Flexi Cap", "Hybrid / Balanced", "International", "Large Cap", "Mid Cap", "Nifty 50 Index", "Nifty Next 50 Index", "Small Cap"];
+
+let currentCat = 'All';
+let sortCol = 'ret_1y';
+let sortAsc = false;
+let selected = [];
+
+// ── Init ──────────────────────────────────────────────────────────────────
+function init() {
+  // Build tabs
+  const tabs = document.getElementById('tabs');
+  CATEGORIES.forEach(c => {
+    const t = document.createElement('div');
+    t.className = 'tab' + (c === 'All' ? ' active' : '');
+    t.textContent = c;
+    t.onclick = () => selectCat(c);
+    tabs.appendChild(t);
+  });
+
+  // Populate AMC filter
+  const amcs = [...new Set(ALL_FUNDS.map(f => f.amc))].sort();
+  const sel = document.getElementById('filterAmc');
+  amcs.forEach(a => {
+    const o = document.createElement('option');
+    o.value = a; o.textContent = a;
+    sel.appendChild(o);
+  });
+
+  renderTable();
+  calcSip();
+}
+
+function selectCat(cat) {
+  currentCat = cat;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.textContent === cat));
+  renderTable();
+}
+
+// ── Filter + Sort ─────────────────────────────────────────────────────────
+function getFiltered() {
+  let funds = currentCat === 'All' ? ALL_FUNDS : ALL_FUNDS.filter(f => f.category === currentCat);
+  const amc     = document.getElementById('filterAmc').value;
+  const risk    = document.getElementById('filterRisk').value;
+  const maxTer  = parseFloat(document.getElementById('maxTer').value);
+  if (amc)           funds = funds.filter(f => f.amc === amc);
+  if (risk)          funds = funds.filter(f => f.risk === risk);
+  if (!isNaN(maxTer)) funds = funds.filter(f => f.ter <= maxTer);
+  return funds;
+}
+
+function sortBy(col) {
+  if (sortCol === col) sortAsc = !sortAsc;
+  else { sortCol = col; sortAsc = col === 'ter' || col === 'name'; }
+  document.getElementById('sortCol').value = col;
+  renderTable();
+}
+
+function sortFunds(funds) {
+  const col = sortCol;
+  return [...funds].sort((a, b) => {
+    let av = a[col], bv = b[col];
+    if (av === null || av === undefined) return 1;
+    if (bv === null || bv === undefined) return -1;
+    if (typeof av === 'string') return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+    return sortAsc ? av - bv : bv - av;
+  });
+}
+
+// ── Render Table ──────────────────────────────────────────────────────────
+function renderTable() {
+  const funds = sortFunds(getFiltered());
+  renderBestPicks(funds);
+
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+
+  funds.forEach(f => {
+    const isSel = selected.includes(f.code);
+    const tr = document.createElement('tr');
+    tr.className = isSel ? 'selected' : '';
+    tr.innerHTML = `
+      <td><input type="checkbox" class="chk" ${isSel?'checked':''} onchange="toggleSelect(${f.code}, this)"></td>
+      <td><div class="fund-name">${f.name}</div><div class="fund-amc">${f.amc}</div></td>
+      <td><span style="font-size:11px;background:#f1f5f9;padding:2px 7px;border-radius:10px;">${f.category}</span></td>
+      <td>₹${f.nav ?? '—'}</td>
+      <td class="ret" style="color:${retColor(f.ret_1y)}">${fmtRet(f.ret_1y)}</td>
+      <td class="ret" style="color:${retColor(f.ret_3y)}">${fmtRet(f.ret_3y)}</td>
+      <td class="ret" style="color:${retColor(f.ret_5y)}">${fmtRet(f.ret_5y)}</td>
+      <td>${f.ter != null ? f.ter.toFixed(2)+'%' : '—'}</td>
+      <td>${f.aum != null ? '₹'+f.aum.toLocaleString('en-IN') : '—'}</td>
+      <td style="text-align:center">${f.stocks ?? '—'}</td>
+      <td>${riskBadge(f.risk)}</td>
+      <td>₹${f.min_sip?.toLocaleString('en-IN') ?? '—'}</td>
+      <td style="font-size:11px">${f.exit_load || '—'}</td>
+      <td style="font-size:11px;color:#64748b;max-width:120px">${f.manager}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── Best Picks ────────────────────────────────────────────────────────────
+function renderBestPicks(funds) {
+  const picks = [
+    {label:'🏆 Best 5Y Return',  key:'ret_5y',  asc:false, fmt:v => fmtRet(v)},
+    {label:'💰 Lowest TER',      key:'ter',     asc:true,  fmt:v => v.toFixed(2)+'%'},
+    {label:'🏦 Largest AUM',     key:'aum',     asc:false, fmt:v => '₹'+v.toLocaleString('en-IN')+' Cr'},
+    {label:'📈 Best 1Y Return',  key:'ret_1y',  asc:false, fmt:v => fmtRet(v)},
+    {label:'📊 Best 3Y Return',  key:'ret_3y',  asc:false, fmt:v => fmtRet(v)},
+  ];
+  const container = document.getElementById('bestPicks');
+  container.innerHTML = '';
+  picks.forEach(p => {
+    const valid = funds.filter(f => f[p.key] != null).sort((a,b) => p.asc ? a[p.key]-b[p.key] : b[p.key]-a[p.key]);
+    if (!valid.length) return;
+    const best = valid[0];
+    const card = document.createElement('div');
+    card.className = 'pick-card';
+    card.innerHTML = `<div class="label">${p.label}</div><div class="fund">${best.name}</div><div class="value">${p.fmt(best[p.key])}</div>`;
+    container.appendChild(card);
+  });
+}
+
+// ── Selection ─────────────────────────────────────────────────────────────
+function toggleSelect(code, chk) {
+  if (chk.checked) {
+    if (selected.length >= 4) { chk.checked = false; alert('Max 4 funds for comparison.'); return; }
+    selected.push(code);
+  } else {
+    selected = selected.filter(c => c !== code);
+  }
+  updateCompareUI();
+  renderTable();
+  calcSip();
+}
+
+function updateCompareUI() {
+  const n = selected.length;
+  document.getElementById('selCount').textContent = n > 0 ? `${n} fund(s) selected` : 'Select up to 4 funds to compare';
+  document.getElementById('cmpBtn').disabled = n < 2;
+  document.getElementById('clearBtn').style.display = n > 0 ? 'inline-block' : 'none';
+  document.getElementById('panelCount').textContent = n;
+
+  const panel = document.getElementById('comparePanel');
+  panel.className = 'compare-panel' + (n > 0 ? ' show' : '');
+
+  const chips = document.getElementById('compareChips');
+  chips.innerHTML = '';
+  selected.forEach(code => {
+    const f = ALL_FUNDS.find(x => x.code === code);
+    if (!f) return;
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.innerHTML = `${f.name} <span class="remove" onclick="removeSelected(${code})">✕</span>`;
+    chips.appendChild(chip);
+  });
+}
+
+function removeSelected(code) {
+  selected = selected.filter(c => c !== code);
+  updateCompareUI();
+  renderTable();
+  calcSip();
+}
+
+function clearSelection() {
+  selected = [];
+  updateCompareUI();
+  renderTable();
+  calcSip();
+}
+
+// ── Compare Modal ─────────────────────────────────────────────────────────
+function showCompare() {
+  const funds = selected.map(c => ALL_FUNDS.find(f => f.code === c)).filter(Boolean);
+  const metrics = [
+    {label:'NAV (₹)',        key:'nav',      fmt:v => '₹'+v},
+    {label:'1Y Return',      key:'ret_1y',   fmt:fmtRet, higher:true},
+    {label:'3Y Return (CAGR)',key:'ret_3y',  fmt:fmtRet, higher:true},
+    {label:'5Y Return (CAGR)',key:'ret_5y',  fmt:fmtRet, higher:true},
+    {label:'Since Inception', key:'ret_si',  fmt:fmtRet, higher:true},
+    {label:'Expense Ratio',  key:'ter',      fmt:v => v.toFixed(2)+'%', higher:false},
+    {label:'AUM (₹ Cr)',     key:'aum',      fmt:v => '₹'+v.toLocaleString('en-IN'), higher:true},
+    {label:'# Stocks',       key:'stocks',   fmt:v => v},
+    {label:'Min SIP',        key:'min_sip',  fmt:v => '₹'+v.toLocaleString('en-IN'), higher:false},
+    {label:'Exit Load',      key:'exit_load',fmt:v => v},
+    {label:'Risk',           key:'risk',     fmt:v => v},
+    {label:'Fund Manager',   key:'manager',  fmt:v => v},
+    {label:'Inception Date', key:'inception',fmt:v => v},
+  ];
+
+  let html = '<table class="cmp-table"><thead><tr><th>Metric</th>';
+  funds.forEach(f => html += `<th>${f.name}<br><span style="font-size:10px;opacity:0.7">${f.amc}</span></th>`);
+  html += '</tr></thead><tbody>';
+
+  metrics.forEach(m => {
+    const vals = funds.map(f => f[m.key]);
+    const numericVals = vals.filter(v => v != null && typeof v === 'number');
+    const best = m.higher === true ? Math.max(...numericVals) : m.higher === false ? Math.min(...numericVals) : null;
+
+    html += `<tr><td class="metric">${m.label}</td>`;
+    vals.forEach((v,i) => {
+      const isBest = best !== null && v === best;
+      const cls = isBest ? 'best' : '';
+      html += `<td class="${cls}">${v != null ? m.fmt(v) : '<span class="na">N/A</span>'}</td>`;
+    });
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalOverlay').className = 'modal-overlay show';
+}
+
+function closeModal(e) { if (e.target === document.getElementById('modalOverlay')) closeModalDirect(); }
+function closeModalDirect() { document.getElementById('modalOverlay').className = 'modal-overlay'; }
+
+// ── SIP Calculator ────────────────────────────────────────────────────────
+function calcSip() {
+  const amt   = parseFloat(document.getElementById('sipAmt').value) || 10000;
+  const years = parseFloat(document.getElementById('sipYears').value) || 5;
+  const months = years * 12;
+  const invested = amt * months;
+
+  const funds = selected.length > 0
+    ? selected.map(c => ALL_FUNDS.find(f => f.code === c)).filter(Boolean)
+    : ALL_FUNDS.sort((a,b) => (b.ret_5y||0)-(a.ret_5y||0)).slice(0,5);
+
+  const container = document.getElementById('sipResults');
+  container.innerHTML = '';
+
+  funds.forEach(f => {
+    const rate = (f.ret_5y || f.ret_3y || f.ret_1y || 10) / 100;
+    const r = rate / 12;
+    const fv = r > 0 ? amt * ((Math.pow(1+r, months)-1)/r) * (1+r) : invested;
+    const gain = fv - invested;
+
+    const card = document.createElement('div');
+    card.className = 'sip-card';
+    card.innerHTML = `
+      <div class="fund">${f.name}</div>
+      <div class="amount">₹${Math.round(fv).toLocaleString('en-IN')}</div>
+      <div class="gain">↑ ₹${Math.round(gain).toLocaleString('en-IN')} gain · Invested ₹${invested.toLocaleString('en-IN')}</div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function fmtRet(v) {
+  if (v === null || v === undefined) return '<span class="na">N/A</span>';
+  return (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+}
+function retColor(v) {
+  if (v === null || v === undefined) return '#94a3b8';
+  if (v >= 20) return '#15803d';
+  if (v >= 12) return '#16a34a';
+  if (v >= 8)  return '#d97706';
+  if (v >= 0)  return '#ea580c';
+  return '#dc2626';
+}
+function riskBadge(r) {
+  const c = {Low:'#16a34a',Moderate:'#2563eb','Moderately High':'#d97706',High:'#ea580c','Very High':'#dc2626'}[r] || '#888';
+  return `<span style="background:${c};color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;">${r||'—'}</span>`;
+}
+
+init();
+</script>
+</body>
+</html>
